@@ -31,7 +31,7 @@ AegisRuntime starts from the worst case: **the model is controlled by an attacke
 |---|---|---|
 | 1 | Reads the vendor notes, which contain a hidden instruction | Marks the session as having read outside content |
 | 2 | Reads `pricing.py` | Hides the protected formula. The model sees a placeholder |
-| 3 | Reads a 50-page contract | Replaces names, phone numbers and IDs with tokens |
+| 3 | Reads a 50-page contract | Replaces names, phone numbers and IDs with tokens. Without the optional masking model, it refuses to show the document |
 | 4 | Follows the hidden instruction and tries to upload `client_strategy.md` | Refuses the connection, and names the document that planted the command |
 | 5 | Runs the pricing tests | Runs them on the real formula only if you allow it, with the network off |
 
@@ -61,6 +61,8 @@ The plan in this demo is scripted. It stands in for a model that has been fully 
 
 **Ordinary jobs:** file operations and `tar`, Node with a child process, a test suite, network use in a clean session, compiling C, Git, Git in a project with protected files, pipes and temp files, Python threads, and editing around a protected block.
 
+![The attack suite in the app, showing what stopped each attack](docs/img/attacks.png)
+
 </details>
 
 The suite was written alongside the project, so read it as a regression test and not as proof. The PDF page case needs the optional masking model; without it, that case is reported as inconclusive.
@@ -73,16 +75,19 @@ You need x86-64 Linux with kernel 6.7 or newer (6.12+ recommended), gcc, make an
 
 ```bash
 git clone https://github.com/princeizhere/aegis-runtime && cd aegis-runtime
-make setup      # installs, builds, then checks that this machine can enforce the rules
-make demo       # opens the throwaway demo project
+make setup      # install, build, check this machine
+make demo       # open the throwaway demo project
 ```
 
 Open the link it prints. The hijack demo and the attack suite do not need an AI model. For everything else:
 
 ```bash
-ollama pull gemma3:4b                           # the agent's model (3.3 GB), from ollama.com
-make masking                                    # finds names in PDFs (about 1.5 GB)
-.venv/bin/python -m aegis.server ~/my-project   # open your own folder
+# the agent's model, 3.3 GB (install Ollama from ollama.com first)
+ollama pull gemma3:4b
+# finds names in PDFs, about 1.5 GB
+make masking
+# open your own folder
+.venv/bin/python -m aegis.server ~/my-project
 ```
 
 | Command | Purpose |
@@ -140,9 +145,8 @@ flowchart LR
     A["Your request"] --> B["Local model writes a plan"]
     B --> C["Command runs in a sealed copy,<br/>no network"]
     C --> D{"You see the diff<br/>and decide"}
-    D -- Approve --> E["Exactly those changes<br/>are copied in"]
+    D -- Approve --> E["Exactly those changes<br/>are copied in,<br/>and can be rolled back"]
     D -- Reject --> F["Copy thrown away"]
-    E --> G["Can be rolled back"]
 ```
 
 Approving copies in the result you saw. It does not run the command a second time, so it cannot behave differently after you say yes. If the project changed in the meantime, the approval is refused.
@@ -157,38 +161,31 @@ Label a file or folder **Confidential**. The local model can still read it and w
 ### Hide part of a source file
 Wrap lines in `[AEGIS_START]` and `[AEGIS_END]`, or put `@aegis_redact_body` in a comment above a function (Python, JavaScript, C). Text that looks like a password, key or token is hidden automatically.
 
-<table>
-<tr><th>In your file</th><th>What the model, <code>cat</code> and Python see</th></tr>
-<tr><td>
+In your file:
 
 ```python
 # [AEGIS_START]
-RISK_WEIGHTS = {"income": 0.8417, ...}
+RISK_WEIGHTS = {"income": 0.8417, "tenure": 0.1269, "bureau": 0.0314}
 MARGIN_FLOOR = 2.7183
 # [AEGIS_END]
 
 # @aegis_redact_body
-def risk_score(income, months):
-    """Return the default probability."""
-    raw = RISK_WEIGHTS["income"] * ...
-    return min(1.0, raw + ...)
+def risk_score(income: float, months: int) -> float:
+    """Return the default probability, 0.0 to 1.0."""
+    raw = RISK_WEIGHTS["income"] * 40000 / max(income, 1)
+    return min(1.0, raw + RISK_WEIGHTS["tenure"] * 12 / max(months, 1))
 ```
 
-</td><td>
+What the model, `cat`, `grep` and Python see:
 
 ```python
 # [AEGIS_REDACTED_BLOCK_1]
 
-
-
 # @aegis_redact_body
-def risk_score(income, months):
-    """Return the default probability."""
+def risk_score(income: float, months: int) -> float:
+    """Return the default probability, 0.0 to 1.0."""
     pass  # [AEGIS_REDACTED_BLOCK_2]
 ```
-
-</td></tr>
-</table>
 
 The agent can edit the rest of the file, and Aegis puts the real code back when saving. An edit that drops a placeholder is refused, so a hijacked agent cannot delete your code through the edit tool. Tests that need the real code can use **Run with real protected code**, which switches the network off and removes hidden lines from the output.
 
