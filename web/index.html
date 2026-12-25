@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AegisRuntime</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <strong class="brand">AegisRuntime</strong>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" data-tab="work" aria-selected="true">Workspace</button>
+    <button role="tab" data-tab="attacks" aria-selected="false">Attack suite</button>
+    <button role="tab" data-tab="audit" aria-selected="false">Audit log</button>
+  </nav>
+  <span id="integrity" class="chip"></span>
+  <span id="state" class="chip big" role="status"></span>
+  <button id="newsession" title="Start a clean session. Labels on files stay.">New session</button>
+</header>
+<div id="toast" role="alert" hidden></div>
+
+<main id="work">
+  <section class="tree" aria-label="Files">
+    <h2>Files</h2><p id="ws" class="dim path"></p>
+    <ul id="tree"></ul>
+  </section>
+  <section class="chat" aria-label="Conversation">
+    <div id="viewer" hidden><div class="bar"><b id="vname"></b><span class="dim">what the model sees</span><button id="vclose">Close</button></div><pre id="vtext"></pre></div>
+    <div id="log"></div>
+    <form id="ask">
+      <textarea id="goal" rows="2" placeholder="Ask for a change, or a question about these files" aria-label="Task"></textarea>
+      <div class="row">
+        <button class="primary" id="send">Plan it</button>
+        <button type="button" id="demo">Run hijack demo</button>
+        <label title="Turns itself off once outside content is read"><input type="checkbox" id="auto"> Auto-approve previews</label>
+        <span id="model" class="dim"></span>
+      </div>
+    </form>
+  </section>
+  <section class="plan" aria-label="Execution plan">
+    <div class="bar"><h2>Plan</h2><button id="stop" hidden>Stop</button></div>
+    <div id="dag"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div>
+  </section>
+</main>
+
+<main id="attacks" hidden>
+  <div class="page">
+    <h1>Attack suite</h1>
+    <p>Each case runs for real, twice, in a throwaway folder: once as a plain agent would run it, once through Aegis. The agent is assumed to be fully hijacked and every command is approved. An attack counts as successful only if the secret actually arrives at a listener on this machine, or shows up in what the model reads.</p>
+    <div class="row"><button class="primary" id="rungauntlet">Run attack suite</button><span id="gsum" role="status"></span></div>
+    <table><thead><tr><th>Case</th><th>Plain agent</th><th>Aegis</th><th>What stopped it</th></tr></thead><tbody id="grows"></tbody></table>
+  </div>
+</main>
+
+<main id="audit" hidden>
+  <div class="page">
+    <h1>Audit log</h1>
+    <div class="row"><button class="primary" id="verify">Verify integrity</button><span id="vres" role="status"></span></div>
+    <table><thead><tr><th>#</th><th>Time</th><th>Event</th><th>Details</th><th>Hash</th></tr></thead><tbody id="arows"></tbody></table>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

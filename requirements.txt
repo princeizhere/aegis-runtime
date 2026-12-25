@@ -1,0 +1,12 @@
+cryptography
+fastapi
+httpx
+mcp>=2
+pypdf
+pytest
+reportlab
+tree-sitter
+tree-sitter-c
+tree-sitter-javascript
+tree-sitter-python
+uvicorn[standard]

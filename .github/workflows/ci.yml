@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -yq bind9-dnsutils poppler-utils
+      - run: uname -r && cat /sys/kernel/security/lsm
+      - run: make setup
+      - run: make test
+      - name: Attack suite (the PDF case needs the masking model and is reported as inconclusive here)
+        run: make attacks
